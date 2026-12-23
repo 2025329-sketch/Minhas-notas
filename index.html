@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Minhas notas</title>
+<meta name="description" content="Controle de notas da faculdade: pesos, notas e quanto falta para passar.">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#130a2e">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 1. CORES */
+:root{color-scheme:dark;--bg:#130a2e;--ink:#f7f4ff;--soft:#b5aad6;--line:rgba(255,255,255,.1);--track:rgba(255,255,255,.09);--hp:#ff8f8a;--win:#66e3a8;--lilac:#c9a4ff}
+
+/* 2. BASE */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(90% 420px at 85% 0,#35186e 0,transparent 100%),radial-gradient(80% 700px at 0 620px,#2a1257 0,transparent 100%),var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.page{max-width:1040px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 30px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 170px) max(16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-weight:600;line-height:1.2;letter-spacing:-.015em;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(32px,5vw,42px);font-weight:700}h2{font-size:20px}
+p{margin:0}
+button,input{font:inherit;min-height:44px;border-radius:22px}
+button{border:1px solid var(--line);background:var(--track);color:inherit;padding:0 18px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--lilac);border-color:var(--lilac);color:#1b0d3d}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+.small{font-size:14px;color:var(--soft)}
+#date{color:var(--soft)}#date::first-letter{text-transform:uppercase}
+.card{background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.045));border:1px solid var(--line);border-radius:28px;padding:22px}
+.cap{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.cap h2{flex:1;font-weight:500}
+.ico{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--c)}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{font-size:28px;font-weight:700;line-height:1.1;white-space:nowrap}.big small{font-size:14px;font-weight:500;color:var(--soft)}
+.bar{display:block;position:relative;height:8px;background:var(--track);border-radius:4px}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff}
+.done .bar i,.ok .bar i{background:var(--win)}
+.goal{position:relative;height:22px;margin-top:7px;font-size:14px;font-weight:600}.goal span{position:absolute;transform:translateX(-50%);white-space:nowrap}.ok .goal{color:var(--win)}
+.bar i{display:block;height:100%;background:var(--c);border-radius:4px}
+
+/* 3. PAINEL */
+#note{background:var(--track);border-radius:20px;padding:12px 18px;margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+.wide{grid-column:1/-1}
+#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+#rows:empty{display:none}
+#rows button{aspect-ratio:1;min-height:0;padding:16px;border-radius:26px;text-align:left;display:flex;flex-direction:column;align-items:stretch;font-weight:500;line-height:1.25;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 58%,#170b36),color-mix(in srgb,var(--c) 26%,#170b36));border-color:color-mix(in srgb,var(--c) 55%,transparent);transition:transform .15s}
+#rows button:hover{transform:translateY(-3px)}
+#rows .top2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:auto}
+#rows .bar{flex:none}#rows .ico{width:46px;height:46px}#rows .ico svg{width:25px;height:25px}
+#rows b{font-size:16px;font-weight:700;white-space:nowrap;text-align:right;line-height:1.2}#rows b small{display:block;font-size:13px;font-weight:500}#rows .done b small{color:#8ff5c4;font-weight:700}
+#rows em{font-style:normal;font-size:15px;margin:8px 0 10px;overflow-wrap:break-word}
+
+#rem{margin-top:24px;padding:18px 20px}#rem .cap{margin-bottom:8px}#rem[hidden]+main #dash{margin-top:24px}#rem+main #dash{margin-top:14px}
+.rm{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.rm .tick{width:44px;height:48px;padding:0;border:0;background:none;display:grid;place-items:center;flex:none;margin-left:-9px}
+.rm .tick::before{content:"";width:24px;height:24px;border-radius:50%;border:2px solid var(--lilac);transition:background .15s}
+.rm .tick:hover::before,.rm .tick:active::before{background:var(--lilac)}
+.rm .txtb{flex:1;border:0;border-radius:8px;background:none;text-align:left;padding:9px 0;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.rm .txtb span{display:block;font-size:14px;font-weight:500;color:var(--soft)}.rm .txtb .soon{color:var(--hp);font-weight:600}
+
+/* 4. MATÉRIAS */
+.title{margin:34px 0 14px;font-size:24px}
+#out{margin-top:34px;display:grid;gap:14px;align-items:start}
+.mod{scroll-margin-top:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 36%,#170b36),color-mix(in srgb,var(--c) 13%,#170b36) 60%);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.mod .small,.mod .life span:first-child{color:#d6cfe8}
+.mod .ico,#rows .ico{background:var(--c);color:#170b36}
+#rows .bar,.mod .bar{background:rgba(10,3,30,.45)}
+#rows b small{color:#f1ecff}
+.top{display:flex;gap:16px;align-items:center}
+.top h2{flex:1}.pen{flex:none;width:44px;padding:0;display:grid;place-items:center}.pen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linejoin:round;stroke-linecap:round}
+.top .ico{width:54px;height:54px}.top .ico svg{width:28px;height:28px}
+.say{font-size:18px;margin-top:16px}.say b{font-weight:700;color:var(--c)}
+.ok .say b{color:var(--win)}.no .say b{color:var(--hp)}
+.life{display:flex;justify-content:space-between;gap:10px;margin:16px 0 8px;font-size:15px}.life span:first-child{color:var(--soft)}.life span+span{font-weight:700}
+.mod .goal+.small{margin-top:4px}
+.list{margin:14px 0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:11px 0;font-weight:500}
+.item b{font-weight:600;overflow-wrap:anywhere}.item em{font-style:normal;font-weight:700;text-align:right}.item em.small{font-weight:500}
+.item .soon{color:var(--hp);font-weight:600}
+.sim{background:var(--track);border-radius:20px;padding:14px 18px;margin:14px 0}
+.sim label{margin:0}
+input[type=range]{width:100%;accent-color:var(--c);padding:0;border:0;background:none;margin:0;cursor:pointer}
+#next .list{margin:0}#next .item:first-child{border-top:0}
+
+#backup{text-align:center;margin-top:34px}#backup button{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+#copy svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+textarea{width:100%;height:260px;margin-top:12px;border:1px solid #7a6aa8;border-radius:14px;background:#180b38;color:var(--ink);padding:12px 14px;font:inherit;font-size:16px}
+
+/* 5. BOTÃO +, JANELAS E AVISO */
+#addm{position:fixed;left:50%;margin-left:-34px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:68px;height:68px;border-radius:50%;padding:0;display:grid;place-items:center;background:linear-gradient(145deg,#e0c2ff,#a97bf5);border:6px solid #1b0d3d;color:#1b0d3d;box-shadow:0 6px 24px rgba(10,3,30,.7);z-index:2}
+#addm:disabled{opacity:1;filter:grayscale(.6)}
+#addm svg{width:28px;height:28px;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+dialog{border:1px solid var(--line);border-radius:28px;background:#24124d;color:var(--ink);width:min(460px,calc(100vw - 24px));padding:24px}
+dialog::backdrop{background:rgba(9,3,28,.75)}
+dialog h2{font-size:23px}
+label{display:block;font-weight:600;margin-top:14px}
+.txt{width:100%;border:1px solid #7a6aa8;border-radius:14px;background:#180b38;color:var(--ink);padding:0 14px;margin-top:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+#del{margin-left:auto;color:var(--hp)}
+#err{color:var(--hp);font-weight:600;margin-top:12px}
+#plist{display:grid;gap:8px;margin:16px 0}
+#plist button{text-align:left;border-radius:16px;padding:10px 16px;display:flex;align-items:center;gap:12px}
+#plist .ico{width:36px;height:36px}#plist .ico svg{width:19px;height:19px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#1b0d3d;border-radius:26px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;z-index:3}
+#toast:has(#undo[hidden]){padding:12px 18px}
+#toast button{background:#1b0d3d;color:var(--ink)}
+@media(min-width:800px){
+#rows button{padding:14px}#rows .ico{width:36px;height:36px}#rows .ico svg{width:20px;height:20px}#rows em{margin:6px 0 8px}
+#out{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:26px}.half{padding:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="page">
+<header><p id="date"></p><h1 id="hi">Minhas notas</h1></header>
+<div id="note" role="status" hidden><span id="notet"></span></div>
+<section class="card" id="rem" hidden style="--c:var(--lilac)"><div class="cap"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/></svg></span><h2>Lembretes</h2><button id="addr">Adicionar</button></div><div id="rlist"></div></section>
+<main>
+<div id="dash">
+<div class="wide" id="rows"></div>
+</div>
+<div id="next"></div><div id="out"></div>
+<div id="backup" hidden><button id="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg>Copiar notas</button><p class="small">Suas notas ficam guardadas só neste navegador. Copie de vez em quando para não perder.</p></div>
+</main></div>
+<button id="addm" disabled aria-label="Adicionar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<dialog id="pick" aria-labelledby="pt"><h2 id="pt">Novo trabalho em qual matéria?</h2><div id="plist"></div><div class="acts" style="margin:0"><button class="go" id="pnew">Nova matéria</button><button id="pclose">Cancelar</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate><h2 id="dt"></h2><div id="fields"></div><p id="err" role="alert" hidden></p>
+<div class="acts"><button class="go" type="submit">Salvar</button><button type="button" id="cancel">Cancelar</button><button type="button" id="del">Apagar</button></div></form></dialog>
+<dialog id="cdlg" aria-labelledby="ct"><h2 id="ct">Copie suas notas</h2><p class="small">Não consegui copiar sozinho. Segure o dedo no texto, toque em Selecionar Tudo e depois em Copiar.</p><textarea id="ctext" readonly aria-label="Suas notas em texto"></textarea><div class="acts"><button id="cclose">Fechar</button></div></dialog>
+<div id="toast" role="status" hidden><span id="toastt"></span><button id="undo">Desfazer</button></div>
+
+<script>{
+// ---------- Ajudantes ----------
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('pt-BR');
+const up=n=>(Math.max(0,Math.ceil(n*10-1e-6))/10).toLocaleString('pt-BR');      // arredonda para cima
+const num=s=>{s=String(s).trim().replace(',','.');return s===''?null:Number(s)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const copy=o=>JSON.parse(JSON.stringify(o));
+
+// ---------- A conta (média ponderada) ----------
+// got  = pontos já garantidos: soma de peso x nota / 100
+// left = quanto da matéria ainda não tem nota
+// miss = pontos que faltam para a meta
+// need = nota média necessária no que falta
+function calc(m){
+  let got=0,done=0,total=0;
+  for(const a of m.items){total+=a.weight;if(a.mark!=null){got+=a.weight*a.mark/100;done+=a.weight}}
+  const left=Math.max(0,100-done),gap=m.pass-got,miss=gap<1e-9?0:gap;
+  const need=miss===0?0:left>1e-9?miss/left*100:Infinity;
+  return{got,total,left,miss,need,state:miss===0?'ok':need>100+1e-9?'no':'open'};
+}
+
+// ---------- Ícones: cor (c), palavras do nome (key) e desenho (d) ----------
+const ART={
+ cloud:{c:'#4da3ff',key:/cloud|nuvem|aws|azure/,d:'<path d="M7 18.500a4.500 4.500 0 0 1-.4-9A6 6 0 0 1 18 8.800a4.900 4.900 0 0 1-.7 9.700z"/>'},
+ linear:{c:'#ff8a4c',key:/algebra|álgebra|math|matem|calcul|cálcul|statist|estat|geomet/,d:'<path d="M4 3.500V20h16.500M4 20L16.500 7.500M11 7h6v6"/>'},
+ tree:{c:'#2fd6d0',key:/data struct|estruturas? de dados|algorit|algorithm/,d:'<circle cx="12" cy="5" r="2.500"/><circle cx="5.500" cy="18.500" r="2.500"/><circle cx="18.500" cy="18.500" r="2.500"/><path d="M12 7.500V12M5.500 16v-1.500A2.500 2.500 0 0 1 8 12h8a2.500 2.500 0 0 1 2.500 2.500V16"/>'},
+ db:{c:'#ff6fb5',key:/database|banco|sql|relational|dados/,d:'<ellipse cx="12" cy="5.500" rx="7.500" ry="2.800"/><path d="M4.500 5.500v13c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800v-13M4.500 12c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800"/>'},
+ wifi:{c:'#ffd23f',key:/wireless|network|rede|secur|segur|cyber/,d:'<path d="M2.500 9a14 14 0 0 1 19 0M6 12.800a9 9 0 0 1 12 0M9.300 16.500a4.300 4.300 0 0 1 5.400 0"/><circle cx="12" cy="20" r=".8" fill="currentColor"/>'},
+ code:{c:'#a987ff',key:/web|server|program|software|java|python|front|back|html|code|app/,d:'<path d="M7.500 6.500L2.500 12l5 5.500M16.500 6.500l5 5.500l-5 5.500M13.800 4l-3.600 16"/>'},
+ book:{c:'#d9d3ee',key:/./,d:'<path d="M12 6.500C10 5 7 4.500 3 4.500v13.500c4 0 7 .5 9 2c2-1.500 5-2 9-2V4.500c-4 0-7 .5-9 2zM12 6.500V20"/>'}
+};
+const subject=m=>Object.values(ART).find(a=>a.key.test(String(m.name).toLowerCase()))||ART.book;
+// duas matérias do mesmo assunto não repetem a cor: a segunda pega uma da reserva
+const SPARE=['#ff5d5d','#d9a7ff','#c7d0e0','#d6a77a','#7f8cff','#ffb3a1'];
+function theme(m){
+  const used=new Set();
+  for(const x of mods){
+    const a=subject(x),c=[a.c,...SPARE].find(k=>!used.has(k))||a.c;used.add(c);
+    if(x.id===m.id)return{...a,c};
+  }
+  return subject(m);
+}
+const icon=a=>`<span class="ico" style="--c:${a.c}"><svg viewBox="0 0 24 24" aria-hidden="true">${a.d}</svg></span>`;
+
+// ---------- Datas ----------
+function days(d){
+  const[y,mo,da]=d.split('-').map(Number),t=new Date();
+  return Math.round((Date.UTC(y,mo-1,da)-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
+}
+function due(a){
+  if(!a.due)return'';
+  const t=esc(a.due.split('-').reverse().join('/'));
+  if(a.mark!=null)return' · '+t;
+  const d=days(a.due),w=d<0?'prazo passou':d===0?'é hoje':d===1?'é amanhã':`faltam ${d} dias`;
+  return` · ${t}, <span class="${d>=0&&d<=7?'soon':''}">${w}</span>`;
+}
+
+// ---------- Desenhar a tela ----------
+let mods=[],store=null,edit=null,sim={};
+function say(m,c){
+  if(c.state==='ok')return`<b>Passou.</b> Você já garantiu os ${fmt(m.pass)}%.`;
+  if(c.state==='no')return c.left>1e-9?`<b>Não dá mais para chegar aos ${fmt(m.pass)}%</b> só com o que falta. Veja a recuperação (repeat) com a faculdade.`:`<b>Ficou em ${fmt(c.got)}%</b>, abaixo dos ${fmt(m.pass)}%. Veja a recuperação (repeat) com a faculdade.`;
+  const p=m.items.filter(a=>a.mark==null);
+  return p.length===1&&Math.abs(c.total-100)<1e-9?`Tire <b>${up(c.need)} de 100</b> em ${esc(p[0].name)} para passar.`:`Tire <b>${up(c.need)} de 100</b>, em média, no que falta.`;
+}
+const simText=(c,m,v)=>{const f=c.got+c.left*v/100;return`Se tirar ${v} no que falta, termina com ${fmt(f)}%${f>=m.pass-1e-9?' e passa.':'. Não passa.'}`};
+const simVal=(m,c)=>sim[m.id]??Math.min(100,Math.max(c.state==='ok'?50:0,Math.ceil(c.need-1e-6)));
+const go=id=>$('s-'+id)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+// barra de 0 a 100; o risco branco marca a nota que passa
+const bar=(m,c)=>`<i class="bar"><i style="width:${Math.min(100,c.got)}%"></i><u style="left:${m.pass}%"></u></i>`;
+function render(){
+  const now=new Date(),hr=now.getHours(),all=mods.map(m=>({m,c:calc(m),a:theme(m)}));
+  $('date').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('hi').textContent=hr<5||hr>=18?'Boa noite':hr<12?'Bom dia':'Boa tarde';
+  renderRems();
+  $('backup').hidden=!mods.length;
+  $('dash').hidden=!store&&!mods.length;
+  // a matéria mais apertada vem primeiro
+  const by=[...all].sort((x,y)=>Math.min(y.c.need,999)-Math.min(x.c.need,999));
+  $('rows').innerHTML=!mods.length?'<p class="card" style="grid-column:1/-1">Toque no + para colocar sua primeira matéria. Ela vira um quadrado aqui, com os seus pontos e a marca para passar.</p>':by.map(({m,c,a})=>`<button data-go="${esc(m.id)}" class="${c.state==='ok'?'done':''}" style="--c:${a.c}"><span class="top2">${icon(a)}<b>${fmt(c.got)}/100<small>${c.state==='ok'?'Passou':'meta '+fmt(m.pass)}</small></b></span><em>${esc(m.name)}</em>${bar(m,c)}</button>`).join('');
+  const nx=mods.flatMap(m=>m.items.filter(a=>a.mark==null&&a.due&&days(a.due)>=0).map(a=>({m,a}))).sort((x,y)=>x.a.due.localeCompare(y.a.due)).slice(0,5);
+  $('next').innerHTML=nx.length?`<h2 class="title">Próximas entregas</h2><div class="card list">${nx.map(({m,a})=>`<button class="item" data-m="${esc(m.id)}" data-a="${esc(a.id)}"><b>${esc(a.name)}</b><em>Vale ${fmt(a.weight)}%</em><span class="small">${esc(m.name)}${due(a)}</span></button>`).join('')}</div>`:'';
+  $('out').innerHTML=all.map(({m,c,a})=>{const id=esc(m.id),v=simVal(m,c);return`<section class="card mod ${c.state}" id="s-${id}" style="--c:${a.c}">
+<div class="top">${icon(a)}<h2>${esc(m.name)}</h2><button data-m="${id}" aria-label="Editar ${esc(m.name)}" class="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button></div>
+<p class="say">${say(m,c)}</p>
+<div class="life"><span>Seus pontos</span><span>${fmt(c.got)}/100</span></div>
+${bar(m,c)}
+<p class="goal"><span style="left:${Math.min(80,Math.max(20,m.pass))}%">${c.state==='ok'?`Meta de ${fmt(m.pass)} batida`:`${fmt(m.pass)} para passar`}</span></p>
+<p class="small">Ainda valem ${fmt(c.left)}% da matéria.${m.items.length&&c.total<100-1e-9?` Os pesos somam ${fmt(c.total)}%, então contei os outros ${fmt(100-c.total)}% como trabalhos que ainda vão vir.`:''}</p>
+<div class="list">${m.items.map(a=>`<button class="item" data-m="${id}" data-a="${esc(a.id)}"><b>${esc(a.name)}</b><em>${a.mark==null?'Colocar nota':fmt(a.mark)+' de 100'}</em><span class="small">Vale ${fmt(a.weight)}%${due(a)}</span><em class="small">${a.mark==null?'':'+'+fmt(a.weight*a.mark/100)+' pontos'}</em></button>`).join('')}</div>
+${c.left>1e-9&&m.items.length?`<div class="sim"><label for="r-${id}">E se eu tirar…</label><input type="range" id="r-${id}" data-sim="${id}" min="0" max="100" value="${v}"><p id="t-${id}">${simText(c,m,v)}</p></div>`:''}
+<button data-m="${id}" data-new="1">Novo trabalho</button></section>`}).join('');
+}
+// ---------- Lembretes ----------
+let rems=[],rstore=null;
+function renderRems(){
+  $('rem').hidden=!rstore;
+  const l=[...rems].sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.at||0)-(b.at||0)); // com data primeiro
+  $('rlist').innerHTML=l.length?l.map(x=>{
+    const d=x.due?days(x.due):null,w=d===null?'':d<0?'atrasado':d===0?'é hoje':d===1?'é amanhã':`faltam ${d} dias`;
+    return`<div class="rm"><button class="tick" data-done="${esc(x.id)}" aria-label="Concluir: ${esc(x.name)}"></button><button class="txtb" data-r="${esc(x.id)}">${esc(x.name)}${x.due?`<span class="${d<=1?'soon':''}">${esc(x.due.split('-').reverse().join('/'))}, ${w}</span>`:''}</button></div>`}).join('')
+    :'<p class="small">Nenhum lembrete por enquanto.</p>';
+}
+const showRems=l=>{rems=l;renderRems()};
+$('addr').onclick=()=>openDlg('r');
+$('rlist').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r)return openDlg('r',b.dataset.r);
+  const x=rems.find(q=>q.id===b.dataset.done);if(!x||!rstore)return;
+  const old=copy(x);
+  try{await rstore.del(old.id);toast('Lembrete concluído.',()=>rstore.put(old))}catch{toast('Não consegui salvar. Tente de novo.')}
+};
+
+// ---------- Copiar as notas em texto ----------
+function asText(){
+  const dt=d=>d.split('-').reverse().join('/');
+  return['Minhas notas, '+new Date().toLocaleDateString('pt-BR'),...mods.map(m=>{
+    const c=calc(m);
+    return[m.name,
+      `Pontos: ${fmt(c.got)} de 100 (passa com ${fmt(m.pass)})`,
+      c.state==='ok'?'Situação: passou':c.state==='no'?'Situação: não chega à meta só com o que falta':`Precisa de ${up(c.need)} de 100, em média, no que falta`,
+      ...m.items.map(a=>`- ${a.name}: vale ${fmt(a.weight)}%, ${a.mark==null?'sem nota':'nota '+fmt(a.mark)}${a.due?', entrega '+dt(a.due):''}`),
+      ...(c.total<100-1e-9?[`- Falta cadastrar: ${fmt(100-c.total)}%`]:[])].join('\n');
+  }),...(rems.length?['Lembretes\n'+rems.map(x=>`- ${x.name}${x.due?', '+dt(x.due):''}`).join('\n')]:[])].join('\n\n');
+}
+$('copy').onclick=async()=>{
+  const t=asText();
+  try{await navigator.clipboard.writeText(t);toast('Notas copiadas. Agora é só colar.')}
+  catch{$('ctext').value=t;$('cdlg').showModal();$('ctext').select()}
+};
+$('cclose').onclick=()=>$('cdlg').close();
+
+// ---------- Janela de cadastro ----------
+const inp=(id,l,v,x='')=>`<label for="${id}">${l}<input class="txt" id="${id}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
+const dec=v=>v==null?'':String(v).replace('.',',');
+function openDlg(type,mid,aid){
+  const m=mods.find(x=>x.id===mid),a=m?.items.find(x=>x.id===aid),rem=type==='r'?rems.find(x=>x.id===mid):null,old=type==='r'?rem:type==='m'?m:a;
+  edit={type,mid,aid};
+  $('dt').textContent=type==='r'?(rem?'Editar lembrete':'Novo lembrete'):type==='m'?(m?'Editar matéria':'Nova matéria'):(a?'Editar trabalho':'Novo trabalho');
+  $('fields').innerHTML=type==='r'?inp('fn','Lembrar de',rem?.name,'maxlength="140" placeholder="Estudar para o CA2"')+inp('fd','Data (opcional)',rem?.due,'type="date"'):type==='m'
+    ?inp('fn','Nome da matéria',m?.name,'maxlength="80"')+inp('fp','Nota mínima para passar (%)',dec(m?.pass??40),'inputmode="decimal"')
+    :inp('fn','Nome do trabalho',a?.name,'maxlength="80" placeholder="CA1"')+`<div class="two">${inp('fw','Peso (%)',dec(a?.weight),'inputmode="decimal"')}${inp('fk','Nota (0 a 100)',dec(a?.mark),'inputmode="decimal" placeholder="Não saiu"')}</div>`+inp('fd','Entrega (opcional)',a?.due,'type="date"');
+  $('del').hidden=!old;$('err').hidden=true;
+  $('dlg').showModal();$(a&&a.mark==null?'fk':'fn').focus();
+}
+const fail=t=>{$('err').textContent=t;$('err').hidden=false};
+const bad=(v,lo,hi)=>v==null||!Number.isFinite(v)||v<lo||v>hi;
+let busy=false;
+async function run(fn,st=store){
+  if(busy)return false;if(!st){fail('Sem conexão com suas notas. Abra a página de novo.');return false}
+  busy=true;
+  try{await fn();$('dlg').close();return true}catch{fail('Não consegui salvar. Tente de novo.');return false}finally{busy=false}
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('fn').value.trim();if(!name)return fail(edit.type==='r'?'Escreva o lembrete.':'Falta o nome.');
+  if(edit.type==='r'){
+    const x=rems.find(q=>q.id===edit.mid);
+    return run(()=>rstore.put({id:edit.mid||uid(),name,due:$('fd').value||null,at:x?.at||Date.now()}),rstore);
+  }
+  const cur=mods.find(x=>x.id===edit.mid);
+  if(edit.type==='m'){
+    const p=num($('fp').value);if(bad(p,1,100))return fail('A nota mínima vai de 1 a 100.');
+    const m=cur?copy(cur):{id:edit.mid||uid(),items:[],at:Date.now()};
+    m.name=name;m.pass=p;
+    return run(()=>store.put(m));
+  }
+  if(!cur)return fail('Esta matéria foi apagada.');
+  const w=num($('fw').value),k=num($('fk').value);
+  if(bad(w,.1,100))return fail('O peso vai de 0,1 a 100.');
+  if(k!=null&&bad(k,0,100))return fail('A nota vai de 0 a 100. Se ainda não saiu, deixe vazio.');
+  const m=copy(cur),a={id:edit.aid||uid(),name,weight:w,mark:k,due:$('fd').value||null},i=m.items.findIndex(x=>x.id===a.id);
+  if(i<0)m.items.push(a);else m.items[i]=a;
+  const t=m.items.reduce((s,x)=>s+x.weight,0);
+  if(t>100+1e-9)return fail(`Os pesos passariam de 100% (dariam ${fmt(t)}%). Confira os valores.`);
+  delete sim[m.id];
+  run(()=>store.put(m));
+};
+let back=null,timer;
+function toast(t,fn){$('toastt').textContent=t;back=fn;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,10000)}
+$('undo').onclick=async()=>{const fn=back;back=null;try{await fn?.();$('toast').hidden=true}catch{toast('Não consegui desfazer. Tente de novo.',fn)}};
+$('del').onclick=async()=>{
+  if(edit.type==='r'){
+    const x=rems.find(q=>q.id===edit.mid);if(!x)return $('dlg').close();
+    const o=copy(x);if(await run(()=>rstore.del(o.id),rstore))toast('Lembrete apagado.',()=>rstore.put(o));return;
+  }
+  const cur=mods.find(x=>x.id===edit.mid);if(!cur)return $('dlg').close();
+  const old=copy(cur),{type,aid}=edit;
+  if(type==='m'){if(await run(()=>store.del(old.id)))toast('Matéria apagada.',()=>store.put(old));return}
+  const it=old.items.find(x=>x.id===aid),m=copy(cur);m.items=m.items.filter(x=>x.id!==aid);
+  if(await run(()=>store.put(m)))toast('Trabalho apagado.',async()=>{
+    const now=mods.find(x=>x.id===old.id);if(!now||!it)return;
+    const r=copy(now);if(!r.items.some(x=>x.id===it.id))r.items.push(it);await store.put(r)});
+};
+$('cancel').onclick=()=>$('dlg').close();
+$('addm').onclick=()=>{ // o + pergunta em qual matéria entra o trabalho
+  if(!mods.length)return openDlg('m');
+  $('plist').innerHTML=mods.map(m=>`<button data-m="${esc(m.id)}" >${icon(theme(m))}${esc(m.name)}</button>`).join('');
+  $('pick').showModal();
+};
+$('pclose').onclick=()=>$('pick').close();
+$('pnew').onclick=()=>{$('pick').close();openDlg('m')};
+$('plist').onclick=e=>{const b=e.target.closest('button');if(b){$('pick').close();openDlg('a',b.dataset.m)}};
+const click=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go)return go(d.go);
+  d.a||d.new?openDlg('a',d.m,d.a):openDlg('m',d.m);
+};
+for(const i of['rows','next','out'])$(i).onclick=click;
+$('out').oninput=e=>{
+  const id=e.target.dataset.sim,m=mods.find(x=>x.id===id);if(!m)return;
+  sim[id]=Number(e.target.value);$('t-'+id).textContent=simText(calc(m),m,sim[id]);
+};
+
+// ---------- Guardar os dados ----------
+const KEY='notas-v1';
+const readLocal=()=>{try{const l=JSON.parse(localStorage.getItem(KEY));return Array.isArray(l)?l.filter(m=>m&&m.id&&Array.isArray(m.items)):[]}catch{return[]}};
+const note=(t)=>{$('notet').textContent=t;$('note').hidden=!t};
+const show=l=>{
+  mods=l.sort((a,b)=>(a.at||0)-(b.at||0));render();
+};
+const ready=s=>{store=s;$('addm').disabled=false};
+function local(){ // guarda tudo no navegador (localStorage)
+  const w=l=>{localStorage.setItem(KEY,JSON.stringify(l));show(l)};
+  ready({put:async m=>w([...mods.filter(x=>x.id!==m.id),m]),del:async id=>w(mods.filter(x=>x.id!==id))});
+  const RK='lembretes-v1',wr=l=>{localStorage.setItem(RK,JSON.stringify(l));showRems(l)};
+  try{rems=JSON.parse(localStorage.getItem(RK))||[]}catch{}
+  rstore={put:async x=>wr([...rems.filter(q=>q.id!==x.id),x]),del:async id=>wr(rems.filter(q=>q.id!==id))};
+  note('');show(readLocal());
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&store)render()});
+local();
+}</script>
+</body>
+</html>

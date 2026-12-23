@@ -1,0 +1,10 @@
+{
+  "name": "Minhas notas",
+  "short_name": "Minhas notas",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#130a2e",
+  "theme_color": "#130a2e",
+  "icons": [{ "src": "icone.png", "sizes": "1024x1024", "type": "image/png" }]
+}
